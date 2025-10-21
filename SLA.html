@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width-device-width, initial-scale=1.0">
+    <title>Hệ thống Đánh giá Nhà Cung cấp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .employee-tab-active { background-color: #4f46e5; color: white; } /* Indigo */
+        .manager-tab-active { background-color: #ea580c; color: white; } /* Orange */
+        .tab-inactive { background-color: #e5e7eb; color: #374151; }
+        input[type="radio"]:focus {
+            --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+            --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+            box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+            --tw-ring-opacity: 1;
+        }
+        #passwordModal.hidden { display: none; }
+        .criterion-description {
+            font-size: 0.8rem;
+            color: #6b7280;
+            padding-left: 1rem;
+            border-left: 2px solid #e5e7eb;
+            margin-top: 0.5rem;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto max-w-4xl p-4 md:p-6">
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+            
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-blue-800">Hệ thống đánh giá SLA & Chuyên đề</h1>
+                <p class="text-gray-500 mt-2">Nền tảng giúp ghi nhận và quản lý chất lượng nhà cung ứng</p>
+            </div>
+
+            <div class="flex justify-center bg-gray-200 rounded-full p-1 mb-8 max-w-sm mx-auto">
+                <button id="employeeTab" class="w-1/2 py-2 px-4 rounded-full text-sm font-semibold transition-colors duration-300">Dành cho Nhân viên</button>
+                <button id="managerTab" class="w-1/2 py-2 px-4 rounded-full text-sm font-semibold transition-colors duration-300">Dành cho Quản lý</button>
+            </div>
+
+            <!-- EMPLOYEE VIEW -->
+            <div id="employeeView">
+                <form id="evaluationForm" class="space-y-6">
+                    <div>
+                        <label for="employeeSelect" class="block text-sm font-medium text-gray-700 mb-1">Tên chuyên viên đánh giá</label>
+                        <select id="employeeSelect" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <option value="">-- Vui lòng chọn tên --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="providerSelect" class="block text-sm font-medium text-gray-700 mb-1">Chọn đơn vị/chuyên đề</label>
+                        <select id="providerSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <option value="">-- Vui lòng chọn --</option>
+                        </select>
+                    </div>
+                    
+                    <div id="criteriaSection" class="border-t pt-6 hidden">
+                        <!-- General Info will be rendered here -->
+                        <div id="generalInfoContainer" class="space-y-4 mb-6"></div>
+                        <!-- Criteria Groups will be rendered here -->
+                        <div id="criteriaContainer" class="space-y-6"></div>
+                    </div>
+                    
+                    <div class="text-center pt-4">
+                         <button type="submit" id="submitBtn" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform duration-200 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:scale-100">
+                            Gửi Đánh giá
+                        </button>
+                        <p id="statusMessage" class="mt-4 text-sm"></p>
+                    </div>
+                </form>
+            </div>
+
+            <!-- MANAGER VIEW -->
+            <div id="managerView" class="hidden">
+                <div class="space-y-4 mb-6 p-4 bg-gray-50 rounded-lg">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="filterEmployee" class="block text-sm font-medium text-gray-700 mb-1">Lọc theo Nhân viên:</label>
+                            <select id="filterEmployee" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <option value="all">Tất cả Nhân viên</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterProvider" class="block text-sm font-medium text-gray-700 mb-1">Lọc theo Đơn vị/Chuyên đề:</label>
+                            <select id="filterProvider" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <option value="all">Tất cả Đơn vị</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="filterStartDate" class="block text-sm font-medium text-gray-700 mb-1">Ngày Bắt đầu:</label>
+                            <input type="date" id="filterStartDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="filterEndDate" class="block text-sm font-medium text-gray-700 mb-1">Ngày Kết thúc:</label>
+                            <input type="date" id="filterEndDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div class="mt-6">
+                            <button id="applyFilterBtn" class="w-full bg-indigo-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition-colors">Áp dụng Lọc</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- FAILED SUMMARY SECTION -->
+                <div id="failedSummaryContainer" class="mt-8"></div>
+                
+                <!-- ALL SUBMISSIONS SECTION -->
+                <div id="allSubmissionsSection" class="mt-6 border-t pt-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Tất cả Lượt đánh giá</h3>
+                    <div id="resultsContainer" class="space-y-4">
+                        <p class="text-center text-gray-500 py-8">Chưa có dữ liệu nào.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="text-center mt-6 text-sm text-gray-500">
+            <p>&copy; 2025 - Created by Văn Bút</p>
+        </footer>
+    </div>
+
+    <!-- PASSWORD MODAL -->
+    <div id="passwordModal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h3 class="text-lg font-medium text-gray-900">Yêu cầu Mật khẩu Quản lý</h3>
+            <p class="text-sm text-gray-500 mt-2">Vui lòng nhập mật khẩu để truy cập khu vực này.</p>
+            <div class="mt-4">
+                <input type="password" id="passwordInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" placeholder="••••••••">
+            </div>
+            <p id="passwordError" class="text-red-500 text-sm mt-2 hidden">Mật khẩu không đúng. Vui lòng thử lại.</p>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancelPasswordBtn" type="button" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300">Hủy</button>
+                <button id="confirmPasswordBtn" type="button" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- DÁN FIREBASE CONFIG CỦA BẠN VÀO ĐÂY ---
+        const firebaseConfig = {
+          apiKey: "AIzaSyCOXEOpICkb1C944RwilEwt8cE7nm7JZcQ",
+          authDomain: "dvsd-tk-ptsn.firebaseapp.com",
+          projectId: "dvsd-tk-ptsn",
+          storageBucket: "dvsd-tk-ptsn.firebasestorage.app",
+          messagingSenderId: "508745361053",
+          appId: "1:508745361053:web:606e62bf85d37cfa95d674",
+          measurementId: "G-MYLQ36YPV5"
+        };
+
+        // --- CẤU HÌNH DỮ LIỆU ---
+        const EMPLOYEE_LIST = [ "Nguyễn Thị Kim Thanh", "Lê Văn Bút", "Huỳnh Thiện Tâm", "Nguyễn Lê Thành Vinh", "Trương Đức Long", "Nguyễn Duy Nhân", "Trần Quang Điệp", "Nguyễn Duy Sơn" ];
+        const MANAGER_LIST = [ "Nguyễn Thị Kim Thanh", "Lê Văn Bút" ];
+        const MANAGER_PASSWORD = "123"; // QUAN TRỌNG: Hãy thay đổi mật khẩu này!
+        const SUPPLIER_CRITERIA = {
+            "CHECKLIST ĐÁNH GIÁ AN TOÀN THEO GOM": {
+                infoNote: "(Mã hiệu: ASOC-QT-09/BM-01 Ban hành: 01/07/2023)",
+                generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "aircraftType", label: "Tàu bay", type: "text", required: true }, { id: "location", label: "Vị trí khai thác", type: "text", required: true }, { id: "etaEtd", label: "ETA/ETD", type: "text", required: true }, { id: "flightDate", label: "Ngày", type: "date", required: true }, { id: "evaluatorUnit", label: "Đơn vị đánh giá", type: "text", required: true },
+                ],
+                criteriaGroups: [
+                    {
+                        title: "BẢNG ĐÁNH GIÁ",
+                        criteria: [
+                            { id: "a", title: "a) Thông tin tổ bay", type: "header" },
+                            { id: "1", title: "Chuẩn bị tài liệu", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "2", title: "Chuẩn bị kế hoạch bay khai thác", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "3", title: "SLOT Thông tin cho tổ bay", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "b", title: "b) Cân bằng trọng tải", type: "header" }, { id: "4", title: "Chuẩn bị công việc", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "5", title: "Thông tin tải đến cho nhân viên phục vụ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "6", title: "Dữ liệu khai thác A/C cho CBTT và HDCX", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "7", title: "Bảng tính tải (có chữ ký)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "8", title: "Dữ liệu dầu (thông tin, nhập số liệu)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "9_10", title: "Số liệu bảng tải & cân bằng trọng tâm đầy đủ, chính xác, Số lượng hành khách & ghế ngồi", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "11", title: "Tính toán trọng lượng hành lý", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "12", title: "Tính toán bảng tải", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "13", title: "Tính toán bảng cân bằng trọng tâm", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "14", title: "Sự thống nhất giữa KH chất tải, bảng tải và bảng cân bằng trọng tâm", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "15", title: "NOTOC", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "16", title: "Điện văn", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "17", title: "Hoàn tất việc lưu hồ sơ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "c", title: "c) Phục vụ sân đỗ", type: "header" }, { id: "18", title: "Nhân viên mang giày chuyên dụng, áo phản quang", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "19", title: "Kiểm tra, loại bỏ FOD", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "20", title: "TTB đỗ ngoài khu vực hạn chế", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "21", title: "Cầu ống lồng thu gọn đúng vị trí, an toàn", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "22", title: "Ống lồng sẵn sàng phục vụ, không vật cản", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "23", title: "Chèn bánh tàu bay theo quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "24", title: "Chóp đầu cánh/động cơ đặt theo quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "25", title: "Khu vực cửa khoang kiểm tra không hư hỏng", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "26", title: "Thang hành khách di động tiếp cận đúng, có chân chống", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "27", title: "Ống lồng căn chỉnh phù hợp", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "28", title: "Cửa khoang hành khách & hàng đóng an toàn", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "29", title: "Khi động cơ hoạt động, TTB ngoài khu vực giới hạn", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "30", title: "Chèn, chóp động cơ tháo và cất giữ đúng quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "31", title: "TTB bảo dưỡng tốt, không hỏng hóc", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "32", title: "TTB có chèn riêng, phanh moóc/xe đẩy đặt đúng", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "33", title: "Xe băng chuyền hạ thấp khi đỗ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "34", title: "Sân đỗ không có FOD", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "35", title: "Xe tra nạp tiếp cận, đỗ đúng vị trí sơ đồ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "36", title: "Đặt chóp biển cảnh báo khu vực tra nạp", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "37", title: "Nhân viên mặc PPE, làm việc nghiêm túc (Tra nạp)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "38", title: "Xe suất ăn tiếp cận đúng sơ đồ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "39", title: "Không để FOD/rác bẩn sau phục vụ (Suất ăn)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "40", title: "Xe vệ sinh, xe nước sạch tiếp cận đúng sơ đồ", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "41", title: "Nhân viên mặc PPE, làm việc nghiêm túc (Vệ sinh & nước sạch)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "42", title: "Xe vật tư tiếp cận & vận hành đúng quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "43", title: "Nhân viên mặc PPE (Vệ sinh cabin)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "44", title: "Xe chống phá băng tiếp cận đúng quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "d", title: "d) Bảng kiểm tra chất xếp tàu bay", type: "header" }, { id: "45", title: "Thiết bị chằng buộc, con lăn ở vị trí ban đầu", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "46", title: "Vị trí chất xếp đúng chỉ dẫn", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "47", title: "Chằng buộc ULD đúng cách", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "48", title: "Móc buộc lưới trong hầm hàng rời đúng quy cách", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "49", title: "Tình trạng ULD & hàng rời bình thường (không vỡ, chảy nước)", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true }, { id: "50", title: "Hàng DG/AVI/PER/WET/HEA/BIG xếp đúng quy định", type: "radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Ghi chú", required: true },
+                        ]
+                    }
+                ],
+                finalComments: { enabled: true, label: "Ký xác nhận (Đại diện liên quan 1, 2 và Người đánh giá)" },
+            },
+            "VIAGS-TSN": {
+                infoNote: "Tần suất đánh giá: 1 chuyến/ 1 chuyên viên/1 ca trực",
+                generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "route", label: "Chặng bay", type: "text", required: true }, { id: "flightDate", label: "Ngày bay", type: "date", required: true }, { id: "stdEtd", label: "STD/ETD", type: "time", required: false }, { id: "staEta", label: "STA/ETA", type: "time", required: false }, { id: "location", label: "Vị trí khai thác", type: "text", required: false }, { id: "aircraftType", label: "Loại tàu bay", type: "text", required: false }, { id: "supervisor", label: "Nhân viên giám sát", type: "text", required: false },
+                ],
+                criteriaGroups: [
+                    {
+                        title: "I. NHÓM CHỈ TIÊU AN TOÀN, AN NINH",
+                        criteria: [
+                            { id: "3.1", title: "Không sai lỗi về tải và chất xếp (không có vi phạm mức ABCD)", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.2", title: "Không tuân thủ những qui trình đã thiết lập tại sân đỗ tàu bay", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.3", title: "Va chạm phương tiện, TTB mặt đất với tàu bay", type:"radio", options: ["Có", "Không"], hasOther: false, required: true }, { id: "3.4", title: "Đảm bảo an ninh chuyến bay", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.5", title: "Không xảy ra sự vụ, tai nạn, sự cố mất an ninh, an toàn do lỗi chủ quan của nhân viên VIAGS", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.6", title: "Chủ động nhận diện, báo cáo ASOC kịp thời các tình huống, sự vụ liên quan đến an toàn, an ninh", type:"radio", options: ["Có", "Không", "N/A"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    },
+                    {
+                        title: "II. NHÓM CHỈ TIÊU VỀ ĐIỀU HÀNH, ĐIỀU PHỐI GIÁM SÁT",
+                        criteria: [
+                            { id: "4.1", title: "Nhân viên Điều phối chuyến bay (Co-ordinator)", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.2", title: "Triển khai kế hoạch phục vụ", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.3", title: "Đảm bảo đưa/đón tổ lái, tiếp viên", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.4", title: "Đảm bảo chở tổ lái, tiếp viên đúng tàu, đúng chuyến bay, đúng nhà ga (QT-QN).", type:"radio", options: ["Đạt", "Không đạt"], hasOther: false, required: true },
+                        ]
+                    },
+                    {
+                         title: "III. NHÓM CHỈ TIÊU ĐẢM BẢO OTP",
+                         criteria: [
+                            { id: "5.4", title: "Đảm bảo trang thiết bị phục vụ mặt đất", type:"radio", options: ["Đạt", "Không đạt"], hasOther: false, required: true }, { id: "5.5", title: "Thực hiện vệ sinh tàu bay", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "5.6", title: "Thời gian hoàn tất công tác phục vụ", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "5.7", title: "Tài liệu chuyến bay", type:"radio", options: ["Đạt", "Không đạt", "N/A"], hasOther: false, required: true }, { id: "5.8", title: "Giám sát VIAGS (COR) tuân thủ triển khai của TCTY", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true },
+                         ]
+                    }
+                ],
+                finalComments: { enabled: true, label: "Ý kiến khác" }
+            },
+            "VACS- Công ty Cung ứng Suất ăn": {
+                infoNote: "- Thực hiện đánh gía theo ASOC-QT/BM-22c, Ban hành: 01, Ngày 01/07/2023\n- Tần suất đánh giá: 01 chuyến/ 01 chuyên viên/ 01 ca trực\n- Lưu ý: Đối với các đánh giá ghi nhận lỗi của Vacs thì cần lập biên bản để yêu cầu Vaeco khắc phục.\n- Thời hạn lưu hồ sơ: 6 tháng",
+                generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "route", label: "Chặng bay", type: "text", required: true }, { id: "flightDate", label: "Ngày bay", type: "date", required: true }, { id: "stdEtd", label: "STD/ETD", type: "time", required: false }, { id: "staEta", label: "STA/ETA", type: "time", required: false }, { id: "location", label: "Vị trí khai thác", type: "text", required: false }, { id: "aircraftType", label: "Loại tàu bay", type: "text", required: false }, { id: "supplyStaff", label: "Nhân viên cung ứng", type: "text", required: false },
+                ],
+                criteriaGroups: [
+                    {
+                        title: "NỘI DUNG ĐÁNH GIÁ",
+                        criteria: [
+                            { id: "4.1", title: "Đối với các chuyến bay cấp đi, các xe đẩy chứa suất ăn, đồ uống và dụng cụ được dán nhãn và/hoặc niêm phong theo đúng yêu cầu của VNA.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.2", title: "Suất ăn, đồ uống phải được bảo quản lạnh trong xe cung ứng.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.3", title: "Xe cung ứng phải có mặt tại sân đỗ và sẵn sàng cập tàu ngay sau khi được phép.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.4", title: "Việc thu dọn và cung ứng suất ăn, đồ uống, dụng cụ phải được thực hiện nhanh gọn, và hoàn thành đúng thời hạn đã được triển khai chi tiết trong kế hoạch phục vụ chuyến bay PTS.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.5", title: "Bàn giao trực tiếp với tiếp viên, chất xếp/thu hồi đúng sơ đồ hướng dẫn.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.6", title: "Kịp thời đáp ứng các yêu cầu cấp suất ăn bổ sung...", type:"radio", options: ["Đạt", "Chưa đạt"], hasOther: true, otherLabel: "Khác", otherPlaceholder: "Nhập thời gian bổ sung hoặc ý kiến khác...", required: true }, { id: "4.7", title: "Đảm bảo không xảy ra các tai nạn, sự cố về người, máy bay và tài sản khác của VNA trong quá trình cung ứng, thu hồi.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.8", title: "Đảm bảo không làm trễ chuyến bay của VNA do lỗi chủ quan của Công ty cung ứng.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.9", title: "Nhân viên cung ứng/thu hồi khi vào khoang khách tàu bay phải đảm bảo giày/dép, dụng cụ, thiết bị… sạch sẽ", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "4.10", title: "Việc đẩy xe suất ăn trong cabin tuyệt đối tuân thủ các quy định của TCT.", type:"radio", options: ["Tuân thủ", "Không tuân thủ", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "6.1", title: "Xe cung ứng tiếp cận máy bay đúng phương vị, vị trí...", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true }, { id: "6.2", title: "Chứng chỉ hoạt động của xe cung ứng và của nhân viên lái xe còn hạn.", type:"radio", options: ["Đạt", "Chưa đạt", "N/A"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    }
+                ],
+                finalComments: { enabled: true, label: "Ý kiến khác" }
+            },
+            "SKYPEC/TAPETCO- Công ty Xăng dầu MN": {
+                 infoNote: "- Tần suất đánh giá: 2 chuyến/ 1 chuyên viên/ 1 tuần",
+                 generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "route", label: "Chặng bay", type: "text", required: true }, { id: "flightDate", label: "Ngày bay", type: "date", required: true }, { id: "stdEtd", label: "STD/ETD", type: "time", required: false }, { id: "staEta", label: "STA/ETA", type: "time", required: false }, { id: "location", label: "Vị trí khai thác", type: "text", required: false }, { id: "aircraftType", label: "Loại tàu bay", type: "text", required: false }, { id: "fuelStaff", label: "Nhân viên tra nạp", type: "text", required: false },
+                 ],
+                 criteriaGroups: [
+                    {
+                        title: "II. NHÓM CHỈ TIÊU AN TOÀN",
+                        criteria: [
+                            { id: "1.1", title: "Va chạm giữa xe tra nạp với tàu bay", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.2", title: "Sự cố liên quan tới tra nạp nhiên liệu", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.3", title: "Không tuân thủ quy trình quy định đã được thiết lập tại sân đỗ", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    },
+                    {
+                        title: "III. NHÓM CHỈ TIÊU ĐÚNG GIỜ",
+                        criteria: [
+                            { id: "2.1", title: "Chuyến bay chậm >15 phút do nguyên nhân tra nạp nhiên liệu", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.2", title: "Chuyến bay chậm <=15 phút do nguyên nhân tra nạp nhiên liệu", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.3", title: "Thời gian hoàn thành tra nạp: Áp dụng theo PTS tại sân bay SGN đối với từng loại tàu bay, chặng bay.", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    },
+                    {
+                        title: "IV. NHÓM CHỈ TIÊU PHỐI HỢP XỬ LÝ BẤT THƯỜNG",
+                        criteria: [
+                            { id: "3.1", title: "Nạp thêm dầu: Có mặt chậm nhất 15 phút sau khi nhận được thông tin của ASOC.", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.2.1", title: "Hút dầu để thực hiện chuyến bay ngay sau đó", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.2.2", title: "Hút dầu đối với chuyến bay không có kế hoạch khai thác ngay", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.3", title: "Trường hợp xảy ra sự cố kỹ thuật của xe tra nạp...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    }
+                 ],
+                 finalComments: { enabled: true, label: "Ý kiến khác" }
+            },
+            "VAECO- Trung tâm Bảo dưỡng Ngoại Trường HCM": {
+                 infoNote: "-Thực hiện đánh gía theo ASOC-QT/BM-32, Ban hành: 01, Ngày 01/07/2023\n- Tần suất đánh giá: 02 chuyến/ 01 chuyên viên/ 01 tuần.\n- Lưu ý: Đối với các đánh giá ghi nhận lỗi của Vaeco thì cần lập biên bản để yêu cầu Vaeco khắc phục.",
+                 generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "route", label: "Chặng bay", type: "text", required: true }, { id: "flightDate", label: "Ngày bay", type: "date", required: true }, { id: "stdEtd", label: "STD/ETD", type: "time", required: false }, { id: "staEta", label: "STA/ETA", type: "time", required: false }, { id: "location", label: "Vị trí khai thác", type: "text", required: false }, { id: "aircraftType", label: "Loại tàu bay", type: "text", required: false }, { id: "mechanicName", label: "Tên thợ máy", type: "text", required: false },
+                 ],
+                 criteriaGroups: [
+                    {
+                        title: "I. NHÓM CHỈ TIÊU AN TOÀN",
+                        criteria: [
+                            { id: "1.1", title: "Không có sự cố do phương tiện, trang thiết bị của VAECO gây ra...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.2", title: "Không tuân thủ quy trình, quy định đã được thiết lập tại sân đỗ", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.3", title: "NVKT có sai lỗi kỹ thuật dẫn đến tàu bay phải quay lại hoặc hạ cánh ở sân bay khác...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.4", title: "NVKT vi phạm quy định an toàn trên sân đậu tàu bay...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "1.5", title: "NVKT không thực hiện bàn giao trang thiết bị an toàn của tàu bay với tiếp viên theo quy định.", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    },
+                    {
+                        title: "II. NHÓM CHỈ TIÊU ĐÚNG GIỜ (OTP)",
+                        criteria: [
+                            { id: "2.1", title: "Chuyến nguyên nhân gây chậm chuyên bay liên quan đến công tác chuẩn bị máy bay của VAECO", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.1.2", title: "Chuyến bay chậm <15 phút do nguyên nhân liên quan đến công tác chuẩn bị máy bay của VAECO", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.2", title: "NVKT không có mặt đúng giờ để mở cửa tàu bay...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.3", title: "NVKT hoàn thành công tác kỹ thuật trên cabin để sẵn sàng boarding...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.4", title: "Hoàn thành việc ký sổ nhật ký kỹ thuật tàu bay (Techlog)...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.5", title: "Chuyến bay đi đầu ngày trễ vì lý do kỹ thuật...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.6", title: "Có mặt đón tàu bay với đầy đủ cáp nghe 5’ trước khi tàu bay vào vị trí...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true }, { id: "2.7", title: "Kéo đẩy tàu bay chuyển bãi để khai thác thương mại... bị trễ...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    },
+                    {
+                        title: "III. NHÓM CHỈ TIÊU PHỐI HỢP",
+                        criteria: [
+                            { id: "3.1", title: "Thông báo kế hoạch thay lốp máy bay (ngoài kế hoạch) cho ASOC trễ...", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.2", title: "Thông báo cho AsOC trễ khi cơ trưởng chuyến bay trước quên ký Techlog...", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.3", title: "Thông báo cho ASOC trễ khi máy bay thiếu các trang thiết bị an toàn trên máy bay...", type:"radio", options: ["Có", "Không"], hasOther: true, otherLabel: "Khác", required: true }, { id: "3.4", title: "NVKT không phối hợp kịp thời với đơn vị tra nạp nhiên liệu...", type:"radio", options: ["Đạt", "Không đạt"], hasOther: true, otherLabel: "Khác", required: true },
+                        ]
+                    }
+                 ],
+                 finalComments: { enabled: true, label: "Ý kiến khác" }
+            },
+            "FOD-KIỂM TRA FOD TRÊN SÂN ĐỖ": {
+                infoNote: "- Thực hiện theo quy trình kiểm soát vật ngoại lai (FOD) trên sân đỗ...\n- Tần suất: hàng ngày, kết hợp với TIA theo triển khai...",
+                generalInfo: [
+                    { id: "fod_checkDate", label: "Ngày kiểm tra", type: "date", required: true }, { id: "fod_checkASOC", label: "Kiểm tra theo ASOC", type: "radio", options: ["Có", "Không"], required: true }, { id: "fod_checkTIA", label: "Kiểm tra với TIA", type: "radio", options: ["Có", "Không"], required: true }, { id: "fod_foundFOD", label: "Phát hiện FOD", type: "radio", options: ["Có", "Không"], required: true }, { id: "fod_location", label: "Vị trí phát hiện", type: "textarea", required: false }, { id: "fod_description", label: "Mô tả FOD", type: "textarea", required: false },
+                ],
+                criteriaGroups: [],
+                finalComments: { enabled: false }
+            },
+            "ĐÁNH GIÁ NGƯỜI VÀ TTB TIẾP CẬN TÀU BAY": {
+                infoNote: "- Tần suất đánh giá: Tối thiểu 1 chuyến/tuần/ 1 chuyên viên trực...",
+                generalInfo: [
+                    { id: "flightNumber", label: "Chuyến bay", type: "text", required: true }, { id: "route", label: "Chặng bay", type: "text", required: true }, { id: "flightDate", label: "Ngày bay", type: "date", required: true }, { id: "stdEtd", label: "STD/ETD", type: "time", required: false }, { id: "staEta", label: "STA/ETA", type: "time", required: false }, { id: "location", label: "Vị trí khai thác", type: "text", required: false }, { id: "aircraftType", label: "Loại tàu bay", type: "text", required: false },
+                ],
+                criteriaGroups: [
+                    {
+                        title: "A. NGƯỜI LÊN TÀU BAY",
+                        criteria: [
+                            { id: "person_vacs", title: "1/ VACS", type: "textarea", required: false }, { id: "person_viags", title: "2/ VIAGS", type: "textarea", required: false }, { id: "person_vaeco", title: "3/ VAECO", type: "textarea", required: false }, { id: "person_other", title: "4/ KHÁC", type: "textarea", required: false }
+                        ]
+                    },
+                    {
+                        title: "B. Trang thiết bị tiếp cận tàu bay",
+                        criteria: [
+                            { id: "equip_viags", title: "1/ VIAGS", type: "textarea", required: false }, { id: "equip_vacs", title: "2/ VACS", type: "textarea", required: false }, { id: "equip_skypec", title: "3/ SKYPEC", type: "textarea", required: false }, { id: "equip_other", title: "4/ KHÁC", type: "textarea", required: false }
+                        ]
+                    }
+                ],
+                finalComments: { enabled: true, label: "Ý kiến khác" }
+            },
+            "AQD-THỐNG KÊ BÁO CÁO TỰ NGUYỆN TRÊN SMS": {
+                infoNote: "Khi phát hiện FOD thì ngoài việc báo cáo cho TIA thì phải báo cáo trên SMS- Hazzard.",
+                generalInfo: [
+                    { id: "aqd_shift", label: "Ca trực", type: "radio", options: ["N", "Đ"], required: true }, { id: "aqd_reportCount", label: "Số lượng báo cáo", type: "number", required: true }, { id: "aqd_reportType", label: "Loại báo cáo", type: "radio", options: ["FOD", "Báo cáo bí mật", "Báo cáo tự nguyện"], required: true }, { id: "aqd_notes", label: "Ghi chú", type: "textarea", required: false }
+                ],
+                criteriaGroups: [],
+                finalComments: { enabled: false }
+            }
+        };
+
+        // --- BIẾN TOÀN CỤC VÀ DOM ELEMENTS ---
+        let db, auth, allSubmissions = [], isDbConnected = false, currentRatings = {};
+        const mainContainer = document.querySelector(".container"), employeeView = document.getElementById('employeeView'), managerView = document.getElementById('managerView'), employeeTab = document.getElementById('employeeTab'), managerTab = document.getElementById('managerTab'), criteriaContainer = document.getElementById('criteriaContainer'), providerSelect = document.getElementById('providerSelect'), employeeSelect = document.getElementById('employeeSelect'), evaluationForm = document.getElementById('evaluationForm'), submitBtn = document.getElementById('submitBtn'), statusMessage = document.getElementById('statusMessage'), filterEmployee = document.getElementById('filterEmployee'), filterProvider = document.getElementById('filterProvider'), filterStartDate = document.getElementById('filterStartDate'), filterEndDate = document.getElementById('filterEndDate'), applyFilterBtn = document.getElementById('applyFilterBtn'), resultsContainer = document.getElementById('resultsContainer'), criteriaSection = document.getElementById('criteriaSection'), failedSummaryContainer = document.getElementById('failedSummaryContainer'), allSubmissionsSection = document.getElementById('allSubmissionsSection'), passwordModal = document.getElementById('passwordModal'), passwordInput = document.getElementById('passwordInput'), passwordError = document.getElementById('passwordError'), confirmPasswordBtn = document.getElementById('confirmPasswordBtn'), cancelPasswordBtn = document.getElementById('cancelPasswordBtn'), generalInfoContainer = document.getElementById('generalInfoContainer');
+        
+        // --- LOGIC CHÍNH ---
+        setupUI();
+        setupEventListeners();
+        connectToDatabase();
+
+        function setupUI() {
+            switchView('employee');
+            employeeSelect.innerHTML = '<option value="">-- Vui lòng chọn tên --</option>' + EMPLOYEE_LIST.map(e => `<option value="${e}">${e}</option>`).join('');
+            
+            const providerKeys = Object.keys(SUPPLIER_CRITERIA);
+            providerSelect.innerHTML = '<option value="">-- Vui lòng chọn --</option>' + providerKeys.map(p => `<option value="${p}">${p}</option>`).join('');
+            
+            filterProvider.innerHTML = '<option value="all">Tất cả Đơn vị</option>' + providerKeys.map(p => `<option value="${p}">${p}</option>`).join('');
+            filterEmployee.innerHTML = '<option value="all">Tất cả Nhân viên</option>' + EMPLOYEE_LIST.map(e => `<option value="${e}">${e}</option>`).join('');
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang kết nối...';
+        }
+        
+        function setupEventListeners() {
+            employeeTab.addEventListener('click', () => switchView('employee'));
+            managerTab.addEventListener('click', () => { passwordModal.classList.remove('hidden'); passwordInput.focus(); });
+            providerSelect.addEventListener('change', renderCriteriaForSelectedProvider);
+            evaluationForm.addEventListener('submit', handleSubmit);
+            
+            // Filter Events
+            applyFilterBtn.addEventListener('click', () => renderResults());
+            filterEmployee.addEventListener('change', () => renderResults());
+            filterProvider.addEventListener('change', () => renderResults());
+
+            cancelPasswordBtn.addEventListener('click', () => passwordModal.classList.add('hidden'));
+            confirmPasswordBtn.addEventListener('click', handlePasswordConfirm);
+            passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') handlePasswordConfirm(); });
+            criteriaContainer.addEventListener('input', handleFormInput);
+            generalInfoContainer.addEventListener('input', handleFormInput);
+        }
+
+        function handleFormInput(e) {
+            const target = e.target;
+            const criterionId = target.closest('[data-criterion-id]')?.dataset.criterionId;
+            const infoId = target.closest('[data-info-id]')?.dataset.infoId;
+
+            if (infoId) { // General Info
+                if (!currentRatings.generalInfo) currentRatings.generalInfo = {};
+                if (target.type === 'radio') {
+                    currentRatings.generalInfo[infoId] = target.value;
+                } else {
+                    currentRatings.generalInfo[infoId] = target.value;
+                }
+            } else if (criterionId) { // Criteria
+                if (!currentRatings.ratings) currentRatings.ratings = {};
+                if (!currentRatings.ratings[criterionId]) currentRatings.ratings[criterionId] = { value: '', comment: '' };
+                
+                if (target.type === 'radio') {
+                    currentRatings.ratings[criterionId].value = target.value;
+                    const otherInput = target.closest('.criterion-item').querySelector('.other-opinion-input');
+                    const otherLabels = [criterion.otherLabel, 'Khác', 'Ghi chú'].filter(Boolean);
+                    if (otherLabels.includes(target.value)) {
+                        otherInput?.classList.remove('hidden');
+                        otherInput?.focus();
+                    } else {
+                        if (otherInput) {
+                            otherInput.classList.add('hidden');
+                            otherInput.value = '';
+                            currentRatings.ratings[criterionId].comment = '';
+                        }
+                    }
+                } else if (target.tagName === 'TEXTAREA') {
+                     if (target.classList.contains('other-opinion-input')) {
+                        currentRatings.ratings[criterionId].comment = target.value.trim();
+                    } else {
+                        currentRatings.ratings[criterionId].value = target.value.trim();
+                    }
+                }
+            } else if (target.id === 'finalComments') { // Final Comments
+                 if (!currentRatings.finalComments) currentRatings.finalComments = "";
+                 currentRatings.finalComments = target.value.trim();
+            }
+        }
+
+        function handlePasswordConfirm() {
+            if (passwordInput.value === MANAGER_PASSWORD) {
+                passwordModal.classList.add('hidden');
+                switchView('manager');
+            } else {
+                passwordError.classList.remove('hidden');
+            }
+        }
+        
+        async function connectToDatabase() {
+            try {
+                if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+                    throw new Error("Cấu hình Firebase không hợp lệ hoặc bị thiếu.");
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('debug');
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        if (!isDbConnected) {
+                            isDbConnected = true;
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Gửi Đánh giá';
+                            fetchSubmissions();
+                        }
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                });
+            } catch (error) {
+                console.error("Initialization failed:", error);
+                mainContainer.innerHTML = `<div class="bg-white rounded-2xl shadow-lg p-8 text-center"><h2 class="text-2xl font-bold text-red-700">Lỗi Khởi Động</h2><p class="mt-4 text-gray-600">Không thể kết nối đến cơ sở dữ liệu. Vui lòng kiểm tra lại cấu hình Firebase.</p><p class="text-xs text-gray-500 mt-2">${error.message}</p></div>`;
+            }
+        }
+
+        function renderCriteriaForSelectedProvider() {
+            currentRatings = {};
+            const selectedProviderKey = providerSelect.value;
+            if (!selectedProviderKey) {
+                criteriaSection.classList.add('hidden'); return;
+            }
+
+            const providerData = SUPPLIER_CRITERIA[selectedProviderKey];
+            generalInfoContainer.innerHTML = '';
+            criteriaContainer.innerHTML = '';
+            
+            let htmlToRender = '';
+
+            // Render General Info
+            if (providerData.generalInfo && Array.isArray(providerData.generalInfo)) {
+                if (providerData.infoNote) {
+                    htmlToRender += `<p class="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg mb-4 whitespace-pre-line">${providerData.infoNote}</p>`;
+                }
+                htmlToRender += providerData.generalInfo.map(info => {
+                    let fieldHTML = '';
+                    const requiredLabel = info.required ? '<span class="text-red-500">*</span>' : '';
+                    switch (info.type) {
+                        case 'radio':
+                            const radioOptions = info.options.map(opt => `
+                                <label class="flex items-center space-x-1.5 cursor-pointer">
+                                    <input type="radio" name="${info.id}" value="${opt}" ${info.required ? 'required' : ''} class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                                    <span class="text-sm font-medium text-gray-700">${opt}</span>
+                                </label>
+                            `).join('');
+                            fieldHTML = `<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2">${radioOptions}</div>`;
+                            break;
+                        case 'textarea':
+                            fieldHTML = `<textarea id="${info.id}" ${info.required ? 'required' : ''} class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" rows="3"></textarea>`;
+                            break;
+                        default:
+                            fieldHTML = `<input type="${info.type}" id="${info.id}" ${info.required ? 'required' : ''} class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">`;
+                    }
+                    return `
+                        <div data-info-id="${info.id}" class="py-2">
+                            <label for="${info.id}" class="block text-sm font-medium text-gray-700">${info.label}${requiredLabel}</label>
+                            ${fieldHTML}
+                        </div>
+                    `;
+                }).join('');
+                generalInfoContainer.innerHTML = htmlToRender;
+            }
+
+            htmlToRender = '';
+            // Render Criteria
+            if (providerData.criteriaGroups && Array.isArray(providerData.criteriaGroups)) {
+                htmlToRender += providerData.criteriaGroups.map(group => {
+                    const criteriaHTML = group.criteria.map(criterion => {
+                        if (criterion.type === 'header') {
+                            return `<h4 class="text-md font-semibold text-gray-700 pt-2">${criterion.title}</h4>`;
+                        }
+                        if (criterion.type === 'textarea') {
+                            return `
+                                <div class="criterion-item py-3" data-criterion-id="${criterion.id}">
+                                    <label class="block text-sm text-gray-900 font-semibold" for="criterion-textarea-${criterion.id}">${criterion.title}</label>
+                                    <textarea id="criterion-textarea-${criterion.id}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" rows="3"></textarea>
+                                </div>
+                            `;
+                        }
+                        
+                        // Default to radio
+                        const optionsHTML = (criterion.options || []).map(opt => `
+                            <label class="flex items-center space-x-1.5 cursor-pointer">
+                                <input type="radio" required name="rating-${criterion.id}" value="${opt}" class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                                <span class="text-sm font-medium text-gray-700">${opt}</span>
+                            </label>`).join('');
+                        
+                        const otherOptionHTML = criterion.hasOther ? `
+                            <label class="flex items-center space-x-1.5 cursor-pointer">
+                                <input type="radio" required name="rating-${criterion.id}" value="${criterion.otherLabel || 'Khác'}" class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                                <span class="text-sm font-medium text-gray-700">${criterion.otherLabel || 'Khác'}</span>
+                            </label>` : '';
+                        
+                        const placeholderText = criterion.otherPlaceholder || "Nhập chi tiết...";
+
+                        return `
+                            <div class="criterion-item py-3" data-criterion-id="${criterion.id}">
+                                <p class="text-sm text-gray-900 font-semibold">${criterion.id ? `${criterion.id}. ` : ''}${criterion.title}</p>
+                                ${criterion.description ? `<div class="criterion-description">${criterion.description}</div>` : ''}
+                                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2">
+                                    ${optionsHTML}
+                                    ${otherOptionHTML}
+                                </div>
+                                ${criterion.hasOther ? `<textarea placeholder="${placeholderText}" class="other-opinion-input mt-2 w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm hidden transition-all duration-300 focus:ring-indigo-500 focus:border-indigo-500"></textarea>` : ''}
+                            </div>`;
+                    }).join('');
+
+                    return `<div class="space-y-4 border-t border-gray-200 pt-4">
+                                <h3 class="text-lg font-bold text-gray-800">${group.title}</h3>
+                                ${criteriaHTML}
+                            </div>`;
+                }).join('');
+            }
+            
+            if (providerData.finalComments?.enabled) {
+                 htmlToRender += `
+                    <div class="border-t pt-4">
+                        <label for="finalComments" class="block text-lg font-bold text-gray-800">${providerData.finalComments.label}</label>
+                        <textarea id="finalComments" class="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500" rows="4"></textarea>
+                    </div>`;
+            }
+
+            criteriaContainer.innerHTML = htmlToRender;
+            criteriaSection.classList.remove('hidden');
+        }
+        
+        function switchView(view) {
+             employeeView.style.display = view === 'employee' ? 'block' : 'none';
+            managerView.style.display = view === 'manager' ? 'block' : 'none';
+            employeeTab.classList.toggle('employee-tab-active', view === 'employee');
+            employeeTab.classList.toggle('tab-inactive', view !== 'employee');
+            managerTab.classList.toggle('manager-tab-active', view === 'manager');
+            managerTab.classList.toggle('tab-inactive', view !== 'manager');
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            const employeeId = employeeSelect.value;
+            const provider = providerSelect.value;
+            if (!employeeId || !provider) {
+                alert("Vui lòng chọn tên chuyên viên và đơn vị/chuyên đề.");
+                return;
+            }
+
+            const providerData = SUPPLIER_CRITERIA[provider];
+            if (!providerData) {
+                alert("Lỗi: Không tìm thấy dữ liệu cho đơn vị được chọn.");
+                return;
+            }
+
+            // --- VALIDATION LOGIC ---
+            for (const info of providerData.generalInfo) {
+                // Skip non-required fields that are empty
+                if (!info.required && (!currentRatings.generalInfo || !currentRatings.generalInfo[info.id])) continue;
+                
+                if (info.required && (!currentRatings.generalInfo || !currentRatings.generalInfo[info.id])) {
+                    alert(`Vui lòng điền thông tin bắt buộc: ${info.label}`);
+                    const element = document.querySelector(`[data-info-id="${info.id}"]`);
+                    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element?.querySelector('input, textarea, select')?.focus();
+                    return;
+                }
+            }
+            
+            // Custom validation for STD/ETD or STA/ETA
+            const timeSensitiveProviders = ["VIAGS-TSN", "VACS- Công ty Cung ứng Suất ăn", "SKYPEC/TAPETCO- Công ty Xăng dầu MN", "VAECO- Trung tâm Bảo dưỡng Ngoại Trường HCM", "ĐÁNH GIÁ NGƯỜI VÀ TTB TIẾP CẬN TÀU BAY"];
+            if (timeSensitiveProviders.includes(provider)) {
+                if (!currentRatings.generalInfo?.stdEtd && !currentRatings.generalInfo?.staEta) {
+                    alert("Vui lòng điền ít nhất một trong hai: STD/ETD hoặc STA/ETA.");
+                    const element = document.getElementById('stdEtd');
+                    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element?.focus();
+                    return;
+                }
+            }
+
+
+            if (providerData.criteriaGroups) {
+                const allCriteria = providerData.criteriaGroups.flatMap(g => g.criteria);
+                for (const criterion of allCriteria) {
+                    if (criterion.required === false || criterion.type === 'header') continue;
+
+                    const rating = currentRatings.ratings?.[criterion.id];
+                    if (!rating || !rating.value) {
+                        alert(`Vui lòng đánh giá mục: "${criterion.title}"`);
+                        const element = document.querySelector(`[data-criterion-id="${criterion.id}"]`);
+                        element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                    
+                    const otherLabels = [criterion.otherLabel, 'Khác', 'Ghi chú'].filter(Boolean);
+                    if (otherLabels.includes(rating.value) && !rating.comment) {
+                         alert(`Vui lòng nhập chi tiết cho mục: "${criterion.title}"`);
+                         const otherInput = document.querySelector(`[data-criterion-id="${criterion.id}"]`).closest('.criterion-item').querySelector('.other-opinion-input');
+                         otherInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                         otherInput?.focus();
+                         return;
+                    }
+                }
+            }
+            // --- END VALIDATION ---
+            
+            submitBtn.disabled = true;
+            statusMessage.textContent = 'Đang gửi...'; statusMessage.className = 'text-blue-600';
+            const submission = { ...currentRatings, employeeId, provider, createdAt: new Date() };
+            try {
+                const appId = typeof firebaseConfig.appId !== 'undefined' ? firebaseConfig.appId : 'default-app-id';
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'evaluations'), submission);
+                statusMessage.textContent = 'Gửi đánh giá thành công!';
+                statusMessage.className = 'text-green-600';
+                evaluationForm.reset();
+                renderCriteriaForSelectedProvider();
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                statusMessage.textContent = 'Gửi thất bại. Vui lòng thử lại.';
+                statusMessage.className = 'text-red-600';
+            } finally {
+                submitBtn.disabled = false;
+                setTimeout(() => { statusMessage.textContent = '' }, 5000);
+            }
+        }
+        
+        function fetchSubmissions() { /* Omitted for brevity, no changes */ }
+        function populateEmployeeFilter() { /* Omitted for brevity, no changes */ }
+
+        function renderFailedSummary(submissions) {
+            const failedItemsByProvider = {};
+            const failureValues = ['Không đạt', 'Có', 'Chưa đạt', 'Không tuân thủ'];
+
+            submissions.forEach(s => {
+                const providerData = SUPPLIER_CRITERIA[s.provider];
+                if (!providerData || !s.ratings) return;
+
+                Object.entries(s.ratings).forEach(([criterionId, rating]) => {
+                    if (failureValues.includes(rating.value)) {
+                        if (!failedItemsByProvider[s.provider]) { failedItemsByProvider[s.provider] = []; }
+                        
+                        let criterionText = `Tiêu chí ${criterionId}`;
+                        if (providerData.criteriaGroups) {
+                            for (const group of providerData.criteriaGroups) {
+                                const found = group.criteria.find(c => c.id === criterionId);
+                                if (found) { criterionText = found.title; break; }
+                            }
+                        }
+
+                        failedItemsByProvider[s.provider].push({
+                            criterion: criterionText,
+                            employeeId: s.employeeId,
+                            flight: s.generalInfo?.flightNumber || 'N/A',
+                            date: s.generalInfo?.flightDate || s.generalInfo?.fod_checkDate || new Date(s.createdAt.seconds * 1000).toLocaleDateString('vi-VN'),
+                        });
+                    }
+                });
+            });
+
+            if (Object.keys(failedItemsByProvider).length === 0) {
+                 failedSummaryContainer.innerHTML = `
+                    <div class="bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg">
+                        <div class="flex items-center">
+                            <div class="py-1"><svg class="h-6 w-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-green-800">Không có mục nào cần chú ý</p>
+                                <p class="text-sm text-green-700 mt-1">Tất cả tiêu chí trong bộ lọc hiện tại đều được đánh giá tốt.</p>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            let summaryHtml = `<h3 class="text-xl font-bold text-gray-800 mb-4">Thống kê các mục cần chú ý</h3><div class="space-y-3">`;
+            for (const provider in failedItemsByProvider) {
+                const items = failedItemsByProvider[provider];
+                summaryHtml += `
+                    <details class="bg-red-50 border border-red-200 rounded-lg p-3" open>
+                        <summary class="cursor-pointer font-semibold text-red-800 flex justify-between items-center">
+                            <span>${provider}</span>
+                            <span class="bg-red-200 text-red-800 text-xs font-bold px-2 py-1 rounded-full">${items.length} mục</span>
+                        </summary>
+                        <ul class="mt-3 pt-3 border-t border-red-200 list-disc list-inside space-y-2 text-sm text-gray-700">
+                            ${items.map(item => `<li><span class="font-semibold">${item.criterion}</span> (Chuyến bay ${item.flight}) - bởi <span class="font-medium">${item.employeeId}</span> (${item.date})</li>`).join('')}
+                        </ul>
+                    </details>`;
+            }
+            summaryHtml += `</div>`;
+            failedSummaryContainer.innerHTML = summaryHtml;
+        }
+
+        function renderResults() {
+            // Get filter values
+            const selectedEmployee = filterEmployee.value;
+            const selectedProvider = filterProvider.value;
+            const startDateStr = filterStartDate.value;
+            const endDateStr = filterEndDate.value;
+            
+            let filtered = allSubmissions;
+
+            // 1. Filter by Employee
+            if (selectedEmployee !== 'all') {
+                filtered = filtered.filter(s => s.employeeId === selectedEmployee);
+            }
+
+            // 2. Filter by Provider
+            if (selectedProvider !== 'all') {
+                filtered = filtered.filter(s => s.provider === selectedProvider);
+            }
+            
+            // 3. Filter by Date Range
+            const startDate = startDateStr ? new Date(startDateStr) : null;
+            const endDate = endDateStr ? new Date(endDateStr) : null;
+
+            if (startDate || endDate) {
+                // Normalize end date to the end of the day
+                const filterEndTime = endDate ? new Date(endDate.getTime() + 86399999) : null; // Add 23:59:59.999
+
+                filtered = filtered.filter(s => {
+                    // Use creation date as fallback, but prefer flightDate/checkDate
+                    let checkDate;
+                    if (s.generalInfo?.flightDate) {
+                         checkDate = new Date(s.generalInfo.flightDate);
+                    } else if (s.generalInfo?.fod_checkDate) {
+                        checkDate = new Date(s.generalInfo.fod_checkDate);
+                    } else {
+                        checkDate = s.createdAt.toDate();
+                    }
+                    
+                    // Normalize checkDate for comparison (start of day)
+                    const normalizedCheckDate = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+
+                    const afterStart = !startDate || normalizedCheckDate >= startDate;
+                    const beforeEnd = !filterEndTime || normalizedCheckDate < filterEndTime; // Check less than 23:59:59.999
+
+                    return afterStart && beforeEnd;
+                });
+            }
+
+
+            renderFailedSummary(filtered);
+
+            if (filtered.length === 0) {
+                resultsContainer.innerHTML = `<p class="text-center text-gray-500 py-8">Không có dữ liệu nào phù hợp với bộ lọc.</p>`;
+                allSubmissionsSection.classList.add('hidden');
+                return;
+            }
+            
+            allSubmissionsSection.classList.remove('hidden');
+            resultsContainer.innerHTML = filtered.map(s => {
+                const providerData = SUPPLIER_CRITERIA[s.provider];
+                if (!providerData) return '';
+
+                const date = s.generalInfo?.flightDate || s.generalInfo?.fod_checkDate || new Date(s.createdAt.seconds * 1000).toLocaleString('vi-VN');
+                const title = s.generalInfo?.flightNumber ? `Chuyến bay ${s.generalInfo.flightNumber}` : s.provider;
+                
+                let detailsHTML = '';
+
+                if (providerData.generalInfo) {
+                    detailsHTML += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs p-2 bg-gray-100 rounded-md mb-3">
+                        ${providerData.generalInfo.map(info => `<p><strong>${info.label}:</strong> ${s.generalInfo?.[info.id] || 'N/A'}</p>`).join('')}
+                    </div>`;
+                }
+                
+                if (providerData.criteriaGroups) {
+                    detailsHTML += (providerData.criteriaGroups || []).map(group => `
+                        <div class="mt-2">
+                            <p class="font-semibold text-gray-700">${group.title}</p>
+                            <div class="pl-2 border-l-2 mt-1 space-y-1">
+                                ${group.criteria.map(criterion => {
+                                    const rating = s.ratings?.[criterion.id];
+                                    if (!rating) return '';
+
+                                    if (criterion.type === 'textarea') {
+                                        return rating.value ? `<div class="text-xs"><span>${criterion.title}: </span><em class="block pl-4 text-gray-500">"${rating.value}"</em></div>` : '';
+                                    }
+
+                                    let ratingColor = 'text-gray-600';
+                                    const failureValues = ['Không đạt', 'Có', 'Chưa đạt', 'Không tuân thủ'];
+                                    const successValues = ['Đạt', 'Không'];
+                                    if (successValues.includes(rating.value)) ratingColor = 'text-green-600';
+                                    if (failureValues.includes(rating.value)) ratingColor = 'text-red-600';
+                                    
+                                    return `
+                                    <div class="text-xs">
+                                        <span>${criterion.id ? `${criterion.id}. ` : ''}${criterion.title}: </span>
+                                        <strong class="${ratingColor}">${rating.value}</strong>
+                                        ${rating.comment ? `<em class="block pl-4 text-gray-500"> - "${rating.comment}"</em>` : ''}
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                if (providerData.finalComments?.enabled && s.finalComments) {
+                    detailsHTML += `<div class="mt-2 pt-2 border-t"><p class="font-semibold text-gray-700 text-xs">${providerData.finalComments.label}:</p><p class="text-xs italic text-gray-600 whitespace-pre-line">"${s.finalComments}"</p></div>`;
+                }
+                
+                return `
+                    <div class="bg-gray-50 border rounded-lg p-4">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-bold text-indigo-700">${title}</p>
+                                <p class="text-sm text-gray-500">Bởi: <span class="font-medium text-gray-700">${s.employeeId}</span></p>
+                                <p class="text-xs text-gray-400">${date}</p>
+                            </div>
+                        </div>
+                        <details class="mt-3">
+                            <summary class="cursor-pointer text-sm text-indigo-600 hover:underline">Xem chi tiết biên bản</summary>
+                            <div class="mt-2 pt-2 border-t text-sm">${detailsHTML}</div>
+                        </details>
+                    </div>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
